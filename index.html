@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NutriTrack">
+<meta name="theme-color" content="#0f1117">
+<meta name="description" content="Simple daily nutrition tracker with multi-profile support">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>NutriTrack</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #1a1d27;
+    --bg3: #242836;
+    --text: #e8eaf0;
+    --text2: #9ca3b4;
+    --text3: #5c6378;
+    --border: #2a2e3d;
+    --green: #34d399;
+    --green-dim: rgba(52,211,153,0.12);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.1);
+    --purple: #a78bfa;
+    --yellow: #fbbf24;
+    --blue: #60a5fa;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  #app { max-width: 480px; margin: 0 auto; padding: 16px 16px 100px; }
+
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    padding: 10px 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 15px;
+    font-family: var(--font);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus { border-color: var(--green); }
+  input::placeholder { color: var(--text3); }
+  input[type="number"] { -moz-appearance: textfield; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+  input[type="range"] {
+    -webkit-appearance: none; width: 100%; height: 6px;
+    background: var(--bg3); border-radius: 3px; outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px;
+    background: var(--green); border-radius: 50%; cursor: pointer;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px 20px; border: none; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 500; font-family: var(--font);
+    cursor: pointer; transition: opacity 0.15s, transform 0.1s;
+    -webkit-user-select: none; user-select: none;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--green); color: #0f1117; }
+  .btn-secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost { background: none; color: var(--text2); border: 1px solid var(--border); }
+  .btn-danger { background: none; color: var(--red); border: 1px solid var(--border); }
+  .btn-full { width: 100%; }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 12px;
+  }
+
+  .label {
+    font-size: 11px; font-weight: 600; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px;
+  }
+
+  .food-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: background 0.12s;
+  }
+  .food-row:active { background: var(--bg3); }
+
+  .entry-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 12px; background: var(--bg3); border-radius: var(--radius-sm);
+    margin-bottom: 4px;
+  }
+
+  .icon-btn {
+    background: none; border: none; color: var(--text3); cursor: pointer;
+    padding: 6px; font-size: 18px; display: flex; align-items: center;
+    transition: color 0.12s;
+  }
+  .icon-btn:active { color: var(--text); }
+
+  .tab-bar {
+    display: flex; gap: 4px; margin-bottom: 14px;
+  }
+  .tab {
+    flex: 1; padding: 8px 0; text-align: center; font-size: 12px; font-weight: 500;
+    border-radius: var(--radius-sm); cursor: pointer; transition: all 0.15s;
+    border: 1px solid transparent; background: transparent; color: var(--text3);
+    font-family: var(--font);
+  }
+  .tab.active { background: var(--bg3); color: var(--text); border-color: var(--border); }
+
+  .mode-toggle {
+    display: flex; gap: 6px; margin-bottom: 14px;
+  }
+  .mode-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 0; font-size: 13px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: all 0.15s; font-family: var(--font); font-weight: 500;
+    border: 1px solid var(--border); background: transparent; color: var(--text3);
+  }
+  .mode-btn.active { background: var(--bg3); color: var(--text); border-color: var(--border); }
+
+  .profile-btn {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+    cursor: pointer; text-align: left; margin-bottom: 8px; transition: border-color 0.15s;
+  }
+  .profile-btn:active { border-color: var(--green); }
+
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; font-weight: 600; font-size: 15px;
+    flex-shrink: 0;
+  }
+
+  .history-cell {
+    cursor: pointer; padding: 8px 2px; border-radius: var(--radius-sm);
+    text-align: center; transition: background 0.12s;
+  }
+  .history-cell.selected { background: rgba(52,211,153,0.1); }
+  .history-cell:active { background: var(--bg3); }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f6f8;
+      --bg2: #ffffff;
+      --bg3: #eef0f4;
+      --text: #1a1d27;
+      --text2: #5c6378;
+      --text3: #9ca3b4;
+      --border: #dde0e8;
+      --green: #059669;
+      --green-dim: rgba(5,150,105,0.08);
+      --red: #dc2626;
+      --red-dim: rgba(220,38,38,0.06);
+      --purple: #7c3aed;
+      --yellow: #d97706;
+      --blue: #2563eb;
+    }
+    .btn-primary { color: #fff; }
+    meta[name="theme-color"] { content: "#f5f6f8"; }
+  }
+
+  .fade-in { animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function() {
+  // --- Storage ---
+  const STORAGE_KEY = "nutritrack-v2";
+  function loadData() {
+    try { const d = localStorage.getItem(STORAGE_KEY); return d ? JSON.parse(d) : null; } catch { return null; }
+  }
+  function saveData(d) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch {}
+  }
+
+  // --- State ---
+  let data = loadData() || { profiles: {}, activeProfile: null };
+  let view = "log"; // log, add, settings, history
+  let selectedDate = today();
+  let currentMeal = "Breakfast";
+  let searchText = "";
+  let addMode = "search"; // search, custom
+  let custom = { name: "", cal: "", protein: "", carbs: "", fat: "", serving: "" };
+  let editTargets = null;
+  let profileNameInput = "";
+
+  const MEALS = ["Breakfast", "Lunch", "Dinner", "Snacks"];
+  const DEFAULT_TARGETS = { calories: 2000, protein: 120, carbs: 250, fat: 70 };
+
+  const FOODS = [
+    { name: "Eggs (1 large)", cal: 70, protein: 6, carbs: 0, fat: 5 },
+    { name: "Eggs (2 large)", cal: 140, protein: 12, carbs: 1, fat: 10 },
+    { name: "Eggs (3 large)", cal: 210, protein: 18, carbs: 2, fat: 15 },
+    { name: "Sourdough toast (1 slice)", cal: 120, protein: 4, carbs: 22, fat: 1 },
+    { name: "Whole wheat toast (1 slice)", cal: 110, protein: 4, carbs: 20, fat: 2 },
+    { name: "Oatmeal (1 cup cooked)", cal: 150, protein: 5, carbs: 27, fat: 3 },
+    { name: "Greek yogurt, nonfat (1 cup)", cal: 130, protein: 22, carbs: 9, fat: 0 },
+    { name: "Greek yogurt, whole (1 cup)", cal: 190, protein: 18, carbs: 8, fat: 10 },
+    { name: "Cottage cheese, 4% (1 cup)", cal: 220, protein: 24, carbs: 8, fat: 10 },
+    { name: "Cottage cheese, 4% (3/4 cup)", cal: 165, protein: 18, carbs: 6, fat: 7 },
+    { name: "Chicken breast, grilled (4 oz)", cal: 185, protein: 35, carbs: 0, fat: 4 },
+    { name: "Chicken breast, grilled (6 oz)", cal: 280, protein: 52, carbs: 0, fat: 6 },
+    { name: "Chicken breast, grilled (8 oz)", cal: 370, protein: 70, carbs: 0, fat: 8 },
+    { name: "Chicken thigh (6 oz)", cal: 320, protein: 42, carbs: 0, fat: 16 },
+    { name: "Rotisserie chicken (1 cup pulled)", cal: 240, protein: 38, carbs: 0, fat: 10 },
+    { name: "Ground turkey, 93% lean (4 oz)", cal: 170, protein: 22, carbs: 0, fat: 9 },
+    { name: "Ground beef, 90% lean (4 oz)", cal: 200, protein: 22, carbs: 0, fat: 12 },
+    { name: "Salmon fillet (6 oz)", cal: 350, protein: 38, carbs: 0, fat: 20 },
+    { name: "Shrimp (6 oz)", cal: 170, protein: 36, carbs: 1, fat: 2 },
+    { name: "Turkey deli slices (4 oz)", cal: 120, protein: 22, carbs: 2, fat: 2 },
+    { name: "Protein shake (1 scoop whey)", cal: 120, protein: 24, carbs: 3, fat: 1 },
+    { name: "Protein shake + PB Fit", cal: 200, protein: 30, carbs: 8, fat: 4 },
+    { name: "PB Fit (2 tbsp)", cal: 60, protein: 6, carbs: 5, fat: 2 },
+    { name: "Peanut butter (2 tbsp)", cal: 190, protein: 8, carbs: 6, fat: 16 },
+    { name: "Almond butter (2 tbsp)", cal: 200, protein: 6, carbs: 6, fat: 18 },
+    { name: "White rice (1 cup cooked)", cal: 200, protein: 4, carbs: 44, fat: 0 },
+    { name: "Brown rice (1 cup cooked)", cal: 215, protein: 5, carbs: 45, fat: 2 },
+    { name: "Quinoa (1 cup cooked)", cal: 220, protein: 8, carbs: 39, fat: 4 },
+    { name: "Mini red potatoes (1 cup)", cal: 120, protein: 3, carbs: 26, fat: 0 },
+    { name: "Sweet potato (1 medium)", cal: 100, protein: 2, carbs: 24, fat: 0 },
+    { name: "Pasta (1 cup cooked)", cal: 220, protein: 8, carbs: 43, fat: 1 },
+    { name: "GF pasta (1 cup cooked)", cal: 210, protein: 4, carbs: 46, fat: 1 },
+    { name: "Tortilla, flour (1 large)", cal: 210, protein: 6, carbs: 36, fat: 5 },
+    { name: "Tortilla, corn (2 small)", cal: 110, protein: 3, carbs: 22, fat: 1 },
+    { name: "GF bread (1 slice)", cal: 100, protein: 2, carbs: 18, fat: 3 },
+    { name: "Black beans (1/2 cup)", cal: 115, protein: 8, carbs: 20, fat: 0 },
+    { name: "Banana (1 medium)", cal: 105, protein: 1, carbs: 27, fat: 0 },
+    { name: "Apple (1 medium)", cal: 95, protein: 0, carbs: 25, fat: 0 },
+    { name: "Blueberries (1 cup)", cal: 85, protein: 1, carbs: 21, fat: 0 },
+    { name: "Strawberries (1 cup)", cal: 50, protein: 1, carbs: 12, fat: 0 },
+    { name: "Mixed berries (1 cup)", cal: 70, protein: 1, carbs: 17, fat: 0 },
+    { name: "Orange (1 medium)", cal: 65, protein: 1, carbs: 16, fat: 0 },
+    { name: "Grapes (1 cup)", cal: 105, protein: 1, carbs: 27, fat: 0 },
+    { name: "Avocado (half)", cal: 120, protein: 1, carbs: 6, fat: 11 },
+    { name: "Broccoli (1 cup)", cal: 55, protein: 4, carbs: 11, fat: 0 },
+    { name: "Mixed greens salad (2 cups)", cal: 20, protein: 2, carbs: 4, fat: 0 },
+    { name: "Spinach (2 cups raw)", cal: 14, protein: 2, carbs: 2, fat: 0 },
+    { name: "Carrots (1 cup)", cal: 50, protein: 1, carbs: 12, fat: 0 },
+    { name: "Bell pepper (1 medium)", cal: 30, protein: 1, carbs: 7, fat: 0 },
+    { name: "Olive oil (1 tbsp)", cal: 120, protein: 0, carbs: 0, fat: 14 },
+    { name: "Butter (1 tbsp)", cal: 100, protein: 0, carbs: 0, fat: 11 },
+    { name: "Cheese, cheddar (1 oz)", cal: 115, protein: 7, carbs: 0, fat: 9 },
+    { name: "Mozzarella (1 oz)", cal: 85, protein: 6, carbs: 1, fat: 6 },
+    { name: "Cream cheese (2 tbsp)", cal: 100, protein: 2, carbs: 1, fat: 10 },
+    { name: "Almonds (1 oz)", cal: 165, protein: 6, carbs: 6, fat: 14 },
+    { name: "Walnuts (1 oz)", cal: 185, protein: 4, carbs: 4, fat: 18 },
+    { name: "Trail mix (1/4 cup)", cal: 175, protein: 5, carbs: 15, fat: 12 },
+    { name: "Hummus (2 tbsp)", cal: 70, protein: 2, carbs: 4, fat: 5 },
+    { name: "Milk, whole (1 cup)", cal: 150, protein: 8, carbs: 12, fat: 8 },
+    { name: "Milk, 2% (1 cup)", cal: 120, protein: 8, carbs: 12, fat: 5 },
+    { name: "Almond milk, unsweetened (1 cup)", cal: 30, protein: 1, carbs: 1, fat: 3 },
+    { name: "Oat milk (1 cup)", cal: 120, protein: 3, carbs: 16, fat: 5 },
+    { name: "Coffee, black", cal: 5, protein: 0, carbs: 0, fat: 0 },
+    { name: "Honey (1 tbsp)", cal: 65, protein: 0, carbs: 17, fat: 0 },
+    { name: "Granola (1/3 cup)", cal: 140, protein: 3, carbs: 22, fat: 5 },
+    { name: "Protein bar", cal: 220, protein: 20, carbs: 24, fat: 8 },
+    { name: "Tortilla chips (1 oz)", cal: 140, protein: 2, carbs: 18, fat: 7 },
+    { name: "Popcorn (3 cups air-popped)", cal: 95, protein: 3, carbs: 19, fat: 1 },
+  ];
+
+  // --- Helpers ---
+  function today() { return new Date().toISOString().slice(0, 10); }
+  function fmtDate(ds) {
+    if (ds === today()) return "Today";
+    const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    if (ds === y) return "Yesterday";
+    return new Date(ds + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  }
+  function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+  function uid() { return Date.now() + "-" + Math.random().toString(36).slice(2, 8); }
+
+  function getProfile() { return data.activeProfile ? data.profiles[data.activeProfile] : null; }
+  function updateProfile(fn) {
+    const p = getProfile();
+    if (!p) return;
+    data.profiles[data.activeProfile] = fn({...p, entries: [...p.entries], customFoods: [...(p.customFoods||[])]});
+    saveData(data);
+    render();
+  }
+
+  // --- SVG Helpers ---
+  function ringSVG(value, max, color, size) {
+    const pct = Math.min(value / max, 1);
+    const r = (size - 8) / 2;
+    const circ = 2 * Math.PI * r;
+    return `<svg width="${size}" height="${size}" style="transform:rotate(-90deg)">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--border)" stroke-width="3.5"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="3.5"
+        stroke-dasharray="${pct * circ} ${circ}" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  // --- Render ---
+  function render() {
+    const app = document.getElementById("app");
+    const profile = getProfile();
+
+    if (!profile) {
+      app.innerHTML = renderProfileSelect();
+      bindProfileSelect();
+      return;
+    }
+
+    switch (view) {
+      case "settings": app.innerHTML = renderSettings(); bindSettings(); break;
+      case "history": app.innerHTML = renderHistory(); bindHistory(); break;
+      case "add": app.innerHTML = renderAdd(); bindAdd(); break;
+      default: app.innerHTML = renderLog(); bindLog(); break;
+    }
+  }
+
+  // =====================
+  // PROFILE SELECT
+  // =====================
+  function renderProfileSelect() {
+    const names = Object.keys(data.profiles);
+    let html = `<div class="fade-in" style="padding-top:2rem;text-align:center">
+      <div style="font-size:32px;margin-bottom:12px">🥗</div>
+      <h2 style="font-size:22px;font-weight:600;margin-bottom:4px">NutriTrack</h2>
+      <p style="font-size:14px;color:var(--text2);margin-bottom:28px">Select or create a profile</p>`;
+
+    names.forEach(n => {
+      const p = data.profiles[n];
+      html += `<button class="profile-btn" data-name="${esc(n)}">
+        <div class="avatar" style="background:var(--green-dim);color:var(--green)">${esc(n.charAt(0).toUpperCase())}</div>
+        <div style="flex:1">
+          <div style="font-size:15px;font-weight:500;color:var(--text)">${esc(n)}</div>
+          <div style="font-size:12px;color:var(--text2)">${p.targets.calories} cal target · ${(p.entries||[]).length} entries</div>
+        </div>
+        <span style="color:var(--text3);font-size:18px">›</span>
+      </button>`;
+    });
+
+    html += `<div class="card" style="margin-top:20px;text-align:left">
+      <div style="font-size:14px;font-weight:500;margin-bottom:10px">New profile</div>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="newProfileName" placeholder="Your name" style="flex:1">
+        <button class="btn btn-primary" id="createProfileBtn">Create</button>
+      </div>
+    </div></div>`;
+    return html;
+  }
+
+  function bindProfileSelect() {
+    document.querySelectorAll(".profile-btn").forEach(btn => {
+      btn.onclick = () => { data.activeProfile = btn.dataset.name; saveData(data); render(); };
+    });
+    const create = () => {
+      const el = document.getElementById("newProfileName");
+      const nm = el.value.trim();
+      if (!nm) return;
+      data.profiles[nm] = { targets: {...DEFAULT_TARGETS}, entries: [], customFoods: [] };
+      data.activeProfile = nm;
+      saveData(data);
+      render();
+    };
+    document.getElementById("createProfileBtn").onclick = create;
+    document.getElementById("newProfileName").onkeydown = e => { if (e.key === "Enter") create(); };
+  }
+
+  // =====================
+  // LOG VIEW
+  // =====================
+  function renderLog() {
+    const p = getProfile();
+    const entries = (p.entries||[]).filter(e => e.date === selectedDate);
+    const t = entries.reduce((a, e) => ({
+      cal: a.cal+e.cal, protein: a.protein+e.protein, carbs: a.carbs+e.carbs, fat: a.fat+e.fat
+    }), { cal:0, protein:0, carbs:0, fat:0 });
+    const tg = p.targets;
+    const calPct = Math.min(t.cal / tg.calories * 100, 100);
+    const calOver = t.cal > tg.calories;
+
+    let html = `<div class="fade-in">`;
+
+    // Header
+    html += `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="avatar" style="width:32px;height:32px;font-size:13px;background:var(--green-dim);color:var(--green)">${esc(data.activeProfile.charAt(0).toUpperCase())}</div>
+        <span style="font-size:15px;font-weight:500">${esc(data.activeProfile)}</span>
+      </div>
+      <button class="icon-btn" id="settingsBtn">⚙</button>
+    </div>`;
+
+    // Date nav
+    const canFwd = selectedDate < today();
+    html += `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:6px">
+        <button class="icon-btn" id="prevDay">‹</button>
+        <span style="font-size:15px;font-weight:500;min-width:110px;text-align:center">${fmtDate(selectedDate)}</span>
+        <button class="icon-btn" id="nextDay" style="color:${canFwd?'var(--text3)':'var(--border)'}">›</button>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-ghost" style="padding:5px 10px;font-size:12px" id="histBtn">📊 History</button>
+        ${entries.length ? '<button class="btn btn-ghost" style="padding:5px 10px;font-size:12px;color:var(--red)" id="clearBtn">Clear</button>' : ''}
+      </div>
+    </div>`;
+
+    // Macro card
+    html += `<div class="card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+        <span style="font-size:13px;color:var(--text2)">Calories</span>
+        <span style="font-size:15px;font-weight:500;color:${calOver?'var(--red)':'var(--text)'}">
+          ${Math.round(t.cal)} <span style="font-weight:400;color:var(--text2)">/ ${tg.calories}</span>
+        </span>
+      </div>
+      <div style="height:10px;background:var(--bg3);border-radius:5px;overflow:hidden">
+        <div style="width:${calPct}%;height:100%;background:${calOver?'var(--red)':'var(--green)'};border-radius:5px;transition:width 0.3s"></div>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:3px;text-align:right">
+        ${calOver ? Math.round(t.cal - tg.calories) + ' over' : Math.round(tg.calories - t.cal) + ' remaining'}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;text-align:center">
+        <div>
+          ${ringSVG(t.protein, tg.protein, 'var(--purple)', 56)}
+          <div style="font-size:16px;font-weight:500;margin-top:3px;color:${t.protein>tg.protein?'var(--red)':'var(--text)'}">${Math.round(t.protein)}</div>
+          <div style="font-size:11px;color:var(--text3)">/ ${tg.protein}g P</div>
+        </div>
+        <div>
+          ${ringSVG(t.carbs, tg.carbs, 'var(--green)', 56)}
+          <div style="font-size:16px;font-weight:500;margin-top:3px;color:${t.carbs>tg.carbs?'var(--red)':'var(--text)'}">${Math.round(t.carbs)}</div>
+          <div style="font-size:11px;color:var(--text3)">/ ${tg.carbs}g C</div>
+        </div>
+        <div>
+          ${ringSVG(t.fat, tg.fat, 'var(--yellow)', 56)}
+          <div style="font-size:16px;font-weight:500;margin-top:3px;color:${t.fat>tg.fat?'var(--red)':'var(--text)'}">${Math.round(t.fat)}</div>
+          <div style="font-size:11px;color:var(--text3)">/ ${tg.fat}g F</div>
+        </div>
+      </div>
+    </div>`;
+
+    // Add button
+    html += `<button class="btn btn-primary btn-full" style="margin-bottom:20px;padding:13px 0;font-size:15px" id="addBtn">＋ Add food</button>`;
+
+    // Meal sections
+    MEALS.forEach(meal => {
+      const me = entries.filter(e => e.meal === meal);
+      if (!me.length) return;
+      const mt = me.reduce((a,e) => ({cal:a.cal+e.cal, protein:a.protein+e.protein}), {cal:0,protein:0});
+      html += `<div style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:5px">
+          <span class="label" style="margin-bottom:0">${meal}</span>
+          <span style="font-size:11px;color:var(--text3)">${Math.round(mt.cal)} cal · ${Math.round(mt.protein)}g P</span>
+        </div>`;
+      me.forEach(e => {
+        html += `<div class="entry-row">
+          <div style="min-width:0;flex:1">
+            <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(e.name)}</div>
+            <div style="font-size:11px;color:var(--text2)">${e.cal} cal · ${e.protein}g P · ${e.carbs}g C · ${e.fat}g F</div>
+          </div>
+          <button class="icon-btn remove-entry" data-id="${e.id}" style="font-size:14px">✕</button>
+        </div>`;
+      });
+      html += `</div>`;
+    });
+
+    if (!entries.length) {
+      html += `<div style="text-align:center;padding:28px 0;color:var(--text3);font-size:14px">
+        No foods logged${selectedDate === today() ? ' yet today' : ' for this day'}
+      </div>`;
+    }
+
+    html += `</div>`;
+    return html;
+  }
+
+  function bindLog() {
+    document.getElementById("settingsBtn").onclick = () => { view = "settings"; editTargets = {...getProfile().targets}; render(); };
+    document.getElementById("prevDay").onclick = () => {
+      const d = new Date(selectedDate + "T12:00:00"); d.setDate(d.getDate()-1);
+      selectedDate = d.toISOString().slice(0,10); render();
+    };
+    document.getElementById("nextDay").onclick = () => {
+      const d = new Date(selectedDate + "T12:00:00"); d.setDate(d.getDate()+1);
+      const n = d.toISOString().slice(0,10);
+      if (n <= today()) { selectedDate = n; render(); }
+    };
+    document.getElementById("histBtn").onclick = () => { view = "history"; render(); };
+    const clearBtn = document.getElementById("clearBtn");
+    if (clearBtn) clearBtn.onclick = () => { updateProfile(p => ({...p, entries: p.entries.filter(e => e.date !== selectedDate)})); };
+    document.getElementById("addBtn").onclick = () => { view = "add"; searchText = ""; addMode = "search"; render(); };
+    document.querySelectorAll(".remove-entry").forEach(btn => {
+      btn.onclick = () => { updateProfile(p => ({...p, entries: p.entries.filter(e => e.id !== btn.dataset.id)})); };
+    });
+  }
+
+  // =====================
+  // ADD VIEW
+  // =====================
+  function renderAdd() {
+    const p = getProfile();
+    const allFoods = [...FOODS, ...(p.customFoods||[])];
+    const recentNames = [...new Set((p.entries||[]).slice(-50).reverse().map(e => e.name))].slice(0,8);
+    const recentFoods = recentNames.map(n => allFoods.find(f => f.name === n)).filter(Boolean);
+    const filtered = searchText.trim() ? allFoods.filter(f => f.name.toLowerCase().includes(searchText.toLowerCase())) : [];
+
+    let html = `<div class="fade-in">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <button class="icon-btn" id="backFromAdd" style="font-size:20px">‹</button>
+        <span style="font-size:18px;font-weight:500">Add to ${currentMeal}</span>
+      </div>`;
+
+    // Meal tabs
+    html += `<div class="tab-bar">`;
+    MEALS.forEach(m => {
+      html += `<button class="tab${currentMeal===m?' active':''}" data-meal="${m}">${m}</button>`;
+    });
+    html += `</div>`;
+
+    // Mode toggle
+    html += `<div class="mode-toggle">
+      <button class="mode-btn${addMode==='search'?' active':''}" data-mode="search">🔍 Search</button>
+      <button class="mode-btn${addMode==='custom'?' active':''}" data-mode="custom">✏️ Manual</button>
+    </div>`;
+
+    if (addMode === "search") {
+      html += `<input type="text" id="searchInput" placeholder="Search foods..." value="${esc(searchText)}" style="margin-bottom:12px">`;
+
+      if (!searchText.trim() && recentFoods.length) {
+        html += `<div class="label">Recently logged</div>`;
+        recentFoods.forEach((f, i) => {
+          html += `<div class="food-row" data-idx="recent-${i}">
+            <div>
+              <div style="font-size:14px">${esc(f.name)}</div>
+              <div style="font-size:11px;color:var(--text2)">${f.cal} cal · ${f.protein}g P · ${f.carbs}g C · ${f.fat}g F</div>
+            </div>
+            <span style="color:var(--text3);font-size:16px">＋</span>
+          </div>`;
+        });
+      }
+
+      if (searchText.trim()) {
+        if (!filtered.length) {
+          html += `<div style="padding:20px;text-align:center">
+            <div style="color:var(--text2);font-size:13px;margin-bottom:8px">No matches for "${esc(searchText)}"</div>
+            <button class="btn btn-ghost" id="switchToManual" style="font-size:13px">Enter it manually</button>
+          </div>`;
+        } else {
+          html += `<div style="max-height:340px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius-sm)">`;
+          filtered.forEach((f, i) => {
+            html += `<div class="food-row" data-idx="search-${i}" style="border-bottom:${i<filtered.length-1?'1px solid var(--border)':'none'}">
+              <div>
+                <div style="font-size:14px">${esc(f.name)}</div>
+                <div style="font-size:11px;color:var(--text2)">${f.cal} cal · ${f.protein}g P · ${f.carbs}g C · ${f.fat}g F</div>
+              </div>
+              <span style="color:var(--text3);font-size:16px">＋</span>
+            </div>`;
+          });
+          html += `</div>`;
+        }
+      }
+
+      if (!searchText.trim() && !recentFoods.length) {
+        html += `<div style="font-size:12px;color:var(--text3);text-align:center;margin-top:8px">
+          Type to search ${allFoods.length} foods, or switch to manual entry
+        </div>`;
+      }
+    } else {
+      // Custom entry
+      html += `<div class="card">
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <div style="flex:2">
+            <div style="font-size:11px;color:var(--text2);margin-bottom:3px">Food name</div>
+            <input type="text" id="customName" placeholder="e.g. Grilled salmon" value="${esc(custom.name)}">
+          </div>
+          <div style="flex:1">
+            <div style="font-size:11px;color:var(--text2);margin-bottom:3px">Serving</div>
+            <input type="text" id="customServing" placeholder="e.g. 6 oz" value="${esc(custom.serving)}">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px">
+          <div>
+            <div style="font-size:11px;color:var(--text2);margin-bottom:3px">Calories</div>
+            <input type="number" id="customCal" placeholder="0" value="${custom.cal}" inputmode="decimal">
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--text2);margin-bottom:3px">Protein (g)</div>
+            <input type="number" id="customProtein" placeholder="0" value="${custom.protein}" inputmode="decimal">
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--text2);margin-bottom:3px">Carbs (g)</div>
+            <input type="number" id="customCarbs" placeholder="0" value="${custom.carbs}" inputmode="decimal">
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--text2);margin-bottom:3px">Fat (g)</div>
+            <input type="number" id="customFat" placeholder="0" value="${custom.fat}" inputmode="decimal">
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary" style="flex:1" id="quickAddBtn">Log it</button>
+          <button class="btn btn-secondary" style="flex:1" id="saveAddBtn">Log + save</button>
+        </div>
+      </div>`;
+    }
+
+    html += `</div>`;
+    return html;
+  }
+
+  function bindAdd() {
+    const p = getProfile();
+    const allFoods = [...FOODS, ...(p.customFoods||[])];
+    const recentNames = [...new Set((p.entries||[]).slice(-50).reverse().map(e => e.name))].slice(0,8);
+    const recentFoods = recentNames.map(n => allFoods.find(f => f.name === n)).filter(Boolean);
+    const filtered = searchText.trim() ? allFoods.filter(f => f.name.toLowerCase().includes(searchText.toLowerCase())) : [];
+
+    document.getElementById("backFromAdd").onclick = () => { view = "log"; searchText = ""; addMode = "search"; render(); };
+
+    document.querySelectorAll(".tab").forEach(t => {
+      t.onclick = () => { currentMeal = t.dataset.meal; render(); };
+    });
+    document.querySelectorAll(".mode-btn").forEach(b => {
+      b.onclick = () => { addMode = b.dataset.mode; render(); };
+    });
+
+    function addFood(food) {
+      updateProfile(pr => ({...pr, entries: [...pr.entries, {...food, meal: currentMeal, date: selectedDate, id: uid()}]}));
+      view = "log"; searchText = ""; render();
+    }
+
+    if (addMode === "search") {
+      const input = document.getElementById("searchInput");
+      if (input) {
+        input.focus();
+        input.oninput = () => { searchText = input.value; render(); };
+      }
+      document.querySelectorAll(".food-row").forEach(row => {
+        row.onclick = () => {
+          const [type, idx] = row.dataset.idx.split("-");
+          const food = type === "recent" ? recentFoods[+idx] : filtered[+idx];
+          if (food) addFood(food);
+        };
+      });
+      const switchBtn = document.getElementById("switchToManual");
+      if (switchBtn) switchBtn.onclick = () => { custom.name = searchText; addMode = "custom"; render(); };
+    } else {
+      const sync = () => {
+        custom.name = document.getElementById("customName").value;
+        custom.serving = document.getElementById("customServing").value;
+        custom.cal = document.getElementById("customCal").value;
+        custom.protein = document.getElementById("customProtein").value;
+        custom.carbs = document.getElementById("customCarbs").value;
+        custom.fat = document.getElementById("customFat").value;
+      };
+      const makeFood = () => {
+        sync();
+        if (!custom.name || !custom.cal) return null;
+        return {
+          name: custom.serving ? `${custom.name} (${custom.serving})` : custom.name,
+          cal: +custom.cal||0, protein: +custom.protein||0, carbs: +custom.carbs||0, fat: +custom.fat||0
+        };
+      };
+      document.getElementById("quickAddBtn").onclick = () => {
+        const f = makeFood();
+        if (f) { addFood(f); custom = {name:"",cal:"",protein:"",carbs:"",fat:"",serving:""}; }
+      };
+      document.getElementById("saveAddBtn").onclick = () => {
+        const f = makeFood();
+        if (f) {
+          updateProfile(pr => ({...pr, customFoods: [...(pr.customFoods||[]), f]}));
+          addFood(f);
+          custom = {name:"",cal:"",protein:"",carbs:"",fat:"",serving:""};
+        }
+      };
+    }
+  }
+
+  // =====================
+  // SETTINGS VIEW
+  // =====================
+  function renderSettings() {
+    const p = getProfile();
+    const et = editTargets || p.targets;
+    const cf = p.customFoods || [];
+
+    let html = `<div class="fade-in">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px">
+        <button class="icon-btn" id="backFromSettings" style="font-size:20px">‹</button>
+        <span style="font-size:18px;font-weight:500">Settings</span>
+      </div>
+      <div class="card">
+        <div class="label">Daily targets</div>`;
+
+    [{key:"calories",label:"Calories",unit:"cal",min:1000,max:5000,step:50},
+     {key:"protein",label:"Protein",unit:"g",min:30,max:300,step:5},
+     {key:"carbs",label:"Carbs",unit:"g",min:50,max:500,step:5},
+     {key:"fat",label:"Fat",unit:"g",min:20,max:200,step:5}].forEach(t => {
+      html += `<div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="font-size:14px">${t.label}</span>
+          <span style="font-size:14px;font-weight:500" id="val-${t.key}">${et[t.key]} ${t.unit}</span>
+        </div>
+        <input type="range" min="${t.min}" max="${t.max}" step="${t.step}" value="${et[t.key]}" data-key="${t.key}">
+      </div>`;
+    });
+
+    html += `<button class="btn btn-primary btn-full" id="saveTargets" style="margin-top:4px">Save targets</button>
+      </div>`;
+
+    if (cf.length) {
+      html += `<div class="card">
+        <div class="label">My saved foods (${cf.length})</div>`;
+      cf.forEach((f, i) => {
+        html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;
+          ${i<cf.length-1?'border-bottom:1px solid var(--border)':''}">
+          <div>
+            <div style="font-size:13px">${esc(f.name)}</div>
+            <div style="font-size:11px;color:var(--text2)">${f.cal} cal · ${f.protein}g P · ${f.carbs}g C · ${f.fat}g F</div>
+          </div>
+          <button class="icon-btn remove-food" data-idx="${i}" style="font-size:14px">🗑</button>
+        </div>`;
+      });
+      html += `</div>`;
+    }
+
+    html += `<div style="display:flex;gap:8px">
+      <button class="btn btn-ghost" style="flex:1" id="switchProfile">↔ Switch profile</button>
+      <button class="btn btn-danger" id="deleteProfile">🗑 Delete</button>
+    </div></div>`;
+    return html;
+  }
+
+  function bindSettings() {
+    document.getElementById("backFromSettings").onclick = () => { view = "log"; editTargets = null; render(); };
+    document.querySelectorAll('input[type="range"]').forEach(slider => {
+      slider.oninput = () => {
+        editTargets[slider.dataset.key] = +slider.value;
+        const unit = slider.dataset.key === "calories" ? "cal" : "g";
+        document.getElementById("val-" + slider.dataset.key).textContent = slider.value + " " + unit;
+      };
+    });
+    document.getElementById("saveTargets").onclick = () => {
+      updateProfile(p => ({...p, targets: {...editTargets}}));
+      view = "log"; editTargets = null; render();
+    };
+    document.querySelectorAll(".remove-food").forEach(btn => {
+      btn.onclick = () => {
+        updateProfile(p => ({...p, customFoods: p.customFoods.filter((_,i) => i !== +btn.dataset.idx)}));
+      };
+    });
+    document.getElementById("switchProfile").onclick = () => {
+      data.activeProfile = null; saveData(data); view = "log"; render();
+    };
+    document.getElementById("deleteProfile").onclick = () => {
+      if (confirm(`Delete profile "${data.activeProfile}" and all its data?`)) {
+        delete data.profiles[data.activeProfile];
+        data.activeProfile = null; saveData(data); view = "log"; render();
+      }
+    };
+  }
+
+  // =====================
+  // HISTORY VIEW
+  // =====================
+  function renderHistory() {
+    const p = getProfile();
+    const entries = p.entries || [];
+    const tg = p.targets;
+    const days = [];
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const ds = d.toISOString().slice(0, 10);
+      const de = entries.filter(e => e.date === ds);
+      const t = de.reduce((a, e) => ({cal:a.cal+e.cal, protein:a.protein+e.protein}), {cal:0,protein:0});
+      days.push({date:ds, label:d.toLocaleDateString("en-US",{weekday:"short"}), day:d.getDate(), ...t, count:de.length});
+    }
+    const maxCal = Math.max(tg.calories, ...days.map(d => d.cal));
+
+    let html = `<div class="fade-in">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+        <button class="icon-btn" id="backFromHist" style="font-size:20px">‹</button>
+        <span style="font-size:18px;font-weight:500">14-day history</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:20px">`;
+
+    days.forEach(d => {
+      const h = d.count ? Math.max(6, (d.cal / maxCal) * 40) : 3;
+      const color = d.count ? (d.cal > tg.calories ? 'var(--red)' : 'var(--green)') : 'var(--border)';
+      html += `<div class="history-cell${d.date===selectedDate?' selected':''}" data-date="${d.date}">
+        <div style="font-size:10px;color:var(--text3)">${d.label}</div>
+        <div style="font-size:13px;font-weight:500;margin:2px 0">${d.day}</div>
+        <div style="height:40px;display:flex;align-items:flex-end;justify-content:center;margin:4px 0">
+          <div style="width:14px;border-radius:3px;background:${color};height:${h}px"></div>
+        </div>
+        <div style="font-size:11px;font-weight:500">${d.count ? Math.round(d.cal) : '—'}</div>
+        <div style="font-size:10px;color:var(--text3)">${d.count ? Math.round(d.protein)+'g P' : ''}</div>
+      </div>`;
+    });
+    html += `</div>`;
+
+    const logged = days.filter(d => d.count > 0);
+    if (logged.length) {
+      const avgCal = logged.reduce((a,d)=>a+d.cal,0) / logged.length;
+      const avgP = logged.reduce((a,d)=>a+d.protein,0) / logged.length;
+      html += `<div class="card">
+        <div style="font-size:13px;font-weight:500;color:var(--text2);margin-bottom:4px">Averages (${logged.length} days logged)</div>
+        <div style="font-size:14px">${Math.round(avgCal)} cal/day · ${Math.round(avgP)}g protein/day</div>
+      </div>`;
+    }
+
+    html += `</div>`;
+    return html;
+  }
+
+  function bindHistory() {
+    document.getElementById("backFromHist").onclick = () => { view = "log"; render(); };
+    document.querySelectorAll(".history-cell").forEach(cell => {
+      cell.onclick = () => { selectedDate = cell.dataset.date; view = "log"; render(); };
+    });
+  }
+
+  // --- Init ---
+  render();
+
+  // --- Service Worker ---
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
